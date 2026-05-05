@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>小笔 - AI学习笔友 | 全场景学习助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #EFF3F8;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .phone-mock {
+            width: 375px;
+            height: 700px;
+            background: #F5F5F5;
+            border-radius: 40px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .status-bar {
+            background: #F5F5F5;
+            padding: 12px 16px 6px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            font-weight: 500;
+            color: #1C1C1E;
+        }
+        .nav-bar {
+            padding: 8px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #F5F5F5;
+        }
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .avatar {
+            width: 40px;
+            height: 40px;
+            background: #CCE8FF;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #007AFF;
+        }
+        .nav-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1C1C1E;
+        }
+        .nav-right {
+            font-size: 28px;
+            color: #007AFF;
+        }
+        .msg-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .msg-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: white;
+            padding: 12px;
+            border-radius: 16px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        }
+        .msg-avatar {
+            width: 52px;
+            height: 52px;
+            background: #E8F4FD;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        .msg-info {
+            flex: 1;
+        }
+        .msg-name {
+            font-weight: 600;
+            font-size: 16px;
+        }
+        .msg-preview {
+            font-size: 13px;
+            color: #6C6C70;
+            margin-top: 4px;
+        }
+        .msg-time {
+            font-size: 11px;
+            color: #8E8E93;
+        }
+
+        /* 悬浮小企鹅（小笔） */
+        .sprite {
+            position: fixed;
+            bottom: 90px;
+            right: calc(50% - 187px + 16px);
+            width: 60px;
+            height: 60px;
+            background: #12B7F5;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+            border: 2px solid white;
+            transition: all 0.2s ease;
+            pointer-events: auto;
+        }
+        .sprite:active { transform: scale(0.94);}
+        .sprite-emoji { font-size: 38px; }
+        .sprite.hidden-sprite {
+            display: none;
+        }
+
+        .task-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            background: #FF3B30;
+            color: white;
+            border-radius: 30px;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 5px;
+            font-size: 11px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid white;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+            z-index: 1001;
+        }
+        .task-badge.hidden {
+            display: none;
+        }
+
+        .agent-window {
+            position: fixed;
+            background: white;
+            z-index: 900;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -4px 0 20px rgba(0,0,0,0.15);
+            transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            overflow: hidden;
+        }
+        .half-mode {
+            width: 340px;
+            height: 72%;
+            top: 14%;
+            right: 0;
+            border-radius: 28px 0 0 28px;
+        }
+        .full-mode {
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 0;
+        }
+        .hidden-window {
+            display: none;
+        }
+        .window-layout {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        .left-sidebar {
+            width: 64px;
+            background: #F8FAFE;
+            border-right: 0.5px solid #E9ECEF;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 16px;
+            gap: 24px;
+        }
+        .sidebar-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            font-size: 24px;
+            color: #5A6E8A;
+            transition: 0.1s;
+        }
+        .sidebar-icon span:first-child { font-size: 26px; }
+        .sidebar-icon span:last-child { font-size: 11px; color: #8E8E93; }
+        .sidebar-icon:active { transform: scale(0.92); color: #12B7F5;}
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .window-header {
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 0.5px solid #E9ECEF;
+            background: white;
+        }
+        .window-title {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .tab-bar {
+            display: flex;
+            padding: 6px 16px;
+            gap: 20px;
+            border-bottom: 0.5px solid #E9ECEF;
+            background: white;
+        }
+        .tab-item {
+            font-size: 15px;
+            font-weight: 500;
+            padding-bottom: 8px;
+            cursor: pointer;
+            color: #8E8E93;
+            position: relative;
+        }
+        .tab-active {
+            color: #12B7F5;
+        }
+        .tab-active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: #12B7F5;
+            border-radius: 2px;
+        }
+        .chat-area, .task-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: #F8FAFE;
+        }
+        .task-area {
+            display: none;
+        }
+        .message {
+            display: flex;
+            max-width: 85%;
+        }
+        .assistant { align-self: flex-start; }
+        .user { align-self: flex-end; }
+        .bubble {
+            padding: 10px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+            background: white;
+            border: 0.5px solid #E9ECEF;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.02);
+        }
+        .user .bubble {
+            background: #CCE8FF;
+            border: none;
+        }
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 14px;
+            margin: 8px 0;
+            border: 1px solid #EFF3F8;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+        }
+        .btn-sync {
+            background: #F2F3F5;
+            padding: 6px 12px;
+            border-radius: 30px;
+            font-size: 12px;
+            display: inline-block;
+            margin-top: 8px;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+        .quick-row {
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 16px;
+            background: white;
+            border-top: 0.5px solid #E9ECEF;
+            gap: 12px;
+        }
+        .quick-chip {
+            flex: 1;
+            background: #F5F7FA;
+            padding: 8px 0;
+            text-align: center;
+            border-radius: 40px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .quick-chip:active { background: #E8F4FD;}
+        .input-area {
+            display: flex;
+            gap: 10px;
+            padding: 8px 12px;
+            background: white;
+            border-top: 0.5px solid #E9ECEF;
+            align-items: center;
+        }
+        .input-area input {
+            flex: 1;
+            border: none;
+            background: #F0F4FA;
+            border-radius: 30px;
+            padding: 10px 16px;
+            outline: none;
+            font-size: 14px;
+        }
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 26px;
+            cursor: pointer;
+            color: #12B7F5;
+            display: flex;
+            align-items: center;
+            padding: 0 4px;
+        }
+        .task-item {
+            padding: 12px;
+            border-left: 4px solid #FF7A3D;
+            background: white;
+            border-radius: 16px;
+            margin-bottom: 10px;
+        }
+        .task-completed {
+            border-left-color: #A0AAB5;
+            opacity: 0.7;
+            text-decoration: line-through;
+        }
+        .loading-dots::after {
+            content: '...';
+            animation: dots 1s steps(3) infinite;
+        }
+        @keyframes dots { 0%,20%{content:'.';} 40%{content:'..';} 60%,100%{content:'...';} }
+        .full-mode .tab-bar { display: flex; }
+        .half-mode .tab-bar { display: none; }
+        .half-mode .quick-row { display: flex; }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.4);
+            z-index: 1100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-card {
+            width: 320px;
+            background: white;
+            border-radius: 32px;
+            padding: 20px;
+            max-height: 70%;
+            overflow-y: auto;
+        }
+        .recording-ui { text-align: center; }
+        .record-btn { background: #FF5E5E; color: white; border: none; padding: 12px; border-radius: 40px; margin-top: 12px; width: 100%;}
+        .file-list { margin-top: 12px; max-height: 200px; overflow-y: auto; }
+        .close-modal-btn {
+            margin-top: 16px;
+            background: #E9ECEF;
+            border: none;
+            padding: 10px;
+            border-radius: 40px;
+            width: 100%;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .expand-btn {
+            background: #EFF3F8;
+            border: none;
+            border-radius: 20px;
+            padding: 6px 12px;
+            font-size: 12px;
+            margin-top: 8px;
+            cursor: pointer;
+        }
+        .detail-content {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed #ddd;
+            font-size: 13px;
+            display: none;
+        }
+        .detail-open { display: block; }
+        .collection-category {
+            background: #F0F4FA;
+            border-radius: 24px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+        .collection-header {
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            cursor: pointer;
+        }
+        .collection-items {
+            margin-top: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .collect-item {
+            background: white;
+            border-radius: 16px;
+            padding: 8px 12px;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .add-btn-sm {
+            background: #12B7F5;
+            border: none;
+            border-radius: 30px;
+            padding: 4px 12px;
+            color: white;
+            font-size: 12px;
+        }
+        .plan-block {
+            background: #F9FAFE;
+            border-radius: 20px;
+            margin-bottom: 12px;
+            padding: 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="phone-mock">
+    <div class="status-bar"><span>9:41</span><span>📶 🔋</span></div>
+    <div class="nav-bar"><div class="nav-left"><div class="avatar">🐧</div><span class="nav-title">消息</span></div><div class="nav-right">+</div></div>
+    <div class="msg-list">
+        <div class="msg-item"><div class="msg-avatar">📐</div><div class="msg-info"><div class="msg-name">高数群</div><div class="msg-preview">[通知] 周三前提交第三章作业...</div></div><div class="msg-time">14:30</div></div>
+        <div class="msg-item"><div class="msg-avatar">📖</div><div class="msg-info"><div class="msg-name">大英群</div><div class="msg-preview">小组Presentation下周五截止</div></div><div class="msg-time">12:10</div></div>
+        <div class="msg-item"><div class="msg-avatar">🎓</div><div class="msg-info"><div class="msg-name">学生会</div><div class="msg-preview">学期总结会议筹备</div></div><div class="msg-time">昨天</div></div>
+        <div class="msg-item"><div class="msg-avatar">📋</div><div class="msg-info"><div class="msg-name">班委群·学习委员</div><div class="msg-preview">[任务] 收齐课程作业，统计完成情况</div></div><div class="msg-time">10:30</div></div>
+    </div>
+</div>
+<div id="sprite" class="sprite"><div class="sprite-emoji">✒️🐧</div><div id="taskBadge" class="task-badge hidden">0</div></div>
+
+<div id="agentWindow" class="agent-window half-mode hidden-window">
+    <div class="window-header">
+        <div class="window-title">✒️ 小笔 · AI学习笔友</div>
+        <div><button id="fullscreenBtn" style="background: none; border: none; font-size: 20px; cursor: pointer;">⛶</button><button id="closeWinBtn" style="background: none; border: none; font-size: 20px; margin-left: 8px;">✕</button></div>
+    </div>
+    <div class="window-layout">
+        <div class="left-sidebar">
+            <div class="sidebar-icon" id="photoBtn"><span>📸</span><span>拍照</span></div>
+            <div class="sidebar-icon" id="recordBtn"><span>🎙️</span><span>录音</span></div>
+            <div class="sidebar-icon" id="coursewareBtn"><span>📚</span><span>课件</span></div>
+            <div class="sidebar-icon" id="taskSideBtn"><span>✅</span><span>任务</span></div>
+            <div class="sidebar-icon" id="smartCollectBtn"><span>⭐</span><span>智能收藏</span></div>
+        </div>
+        <div class="main-content">
+            <div class="tab-bar" id="tabBar"><div class="tab-item tab-active" data-tab="chat">对话</div><div class="tab-item" data-tab="task">任务</div></div>
+            <div id="chatPanel" class="chat-area"></div>
+            <div id="taskPanel" class="task-area"></div>
+            <div class="quick-row">
+                <div class="quick-chip" data-func="summary">📄 提炼课件</div>
+                <div class="quick-chip" data-func="plan">📅 智能规划</div>
+                <div class="quick-chip" data-func="encourage">❤️ 鼓励一下</div>
+            </div>
+            <div class="input-area">
+                <input type="text" id="chatInput" placeholder="问小笔学习问题...">
+                <button id="sendChatBtn" class="icon-btn">➤</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- 数据 ----------
+    let tasks = [
+        { id: 1, title: '高数作业 第三章习题', deadline: '周三 23:59', completed: false, type: 'course' },
+        { id: 2, title: '英语小组Pre准备', deadline: '周五 18:00', completed: false, type: 'course' },
+        { id: 3, title: '【学委工作】收齐课程作业并统计名单', deadline: '周四 20:00', completed: false, type: 'work' },
+        { id: 4, title: '【学委工作】整理老师通知发布至班群', deadline: '每日', completed: false, type: 'work' }
+    ];
+    let coursewareList = [
+        { name: '高数第三章导数课件.pdf', date: '自动抓取 04-22', contentPreview: '洛必达法则、泰勒公式重点', detailedSummary: '洛必达法则适用0/0或∞/∞型，泰勒展开常用sinx,cosx, e^x公式，典型例题：求lim_{x→0} (x-sinx)/x³ = 1/6。高阶导数应用及中值定理证明题思路。' },
+        { name: '英语写作指导.pptx', date: '用户上传 04-20', contentPreview: '议论文框架与高分句式', detailedSummary: '开头段：现象/观点引入；主体段：论点+例证（衔接词：Moreover, However）；结尾：总结升华。高分句型：It is universally acknowledged that.../ Only by...can we...。雅思托福模板示范。' },
+        { name: '概率论与数理统计笔记.pdf', date: '自动抓取 04-18', contentPreview: '贝叶斯公式、大数定律', detailedSummary: '贝叶斯公式P(A|B)=P(B|A)P(A)/P(B)，全概率公式应用场景；大数定律：样本均值依概率收敛于期望；中心极限定理近似计算例题。' }
+    ];
+    
+    let smartCollections = {
+        '📐 数学': [{ type: '课件', name: '导数专题笔记' }, { type: '图片', name: '积分公式表' }],
+        '📖 英语': [{ type: '录音', name: '英语听力课堂录音' }, { type: '课件', name: '作文模板整理' }],
+        '📋 学委工作': [{ type: '图片', name: '作业收集表格截图' }, { type: '录音', name: '班会任务布置录音' }]
+    };
+
+    let nextTaskId = 5;
+    const chatPanelEl = document.getElementById('chatPanel');
+    const taskPanelEl = document.getElementById('taskPanel');
+    const agentWindow = document.getElementById('agentWindow');
+    const sprite = document.getElementById('sprite');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const closeWinBtn = document.getElementById('closeWinBtn');
+    const tabItems = document.querySelectorAll('.tab-item');
+    const sendChatBtn = document.getElementById('sendChatBtn');
+    const chatInput = document.getElementById('chatInput');
+    const photoBtn = document.getElementById('photoBtn');
+    const recordBtn = document.getElementById('recordBtn');
+    const coursewareBtn = document.getElementById('coursewareBtn');
+    const taskSideBtn = document.getElementById('taskSideBtn');
+    const smartCollectBtn = document.getElementById('smartCollectBtn');
+    const taskBadgeSpan = document.getElementById('taskBadge');
+    
+    let isFullMode = false;
+    let currentTab = 'chat';
+    
+    function updateTaskBadge() { 
+        const pending = tasks.filter(t => !t.completed).length; 
+        if (pending > 0) {
+            taskBadgeSpan.textContent = pending > 99 ? '99+' : pending;
+            taskBadgeSpan.classList.remove('hidden');
+        } else {
+            taskBadgeSpan.classList.add('hidden');
+        }
+    }
+    
+    // 控制悬浮图标：打开窗口时隐藏，关闭窗口时显示
+    function hideSprite() { if(sprite) sprite.classList.add('hidden-sprite'); }
+    function showSprite() { if(sprite) sprite.classList.remove('hidden-sprite'); }
+    
+    function openAgentWindow() {
+        agentWindow.classList.remove('hidden-window');
+        setHalfMode();
+        hideSprite();  // 窗口打开时隐藏悬浮图标
+    }
+    
+    function closeAgentWindow() {
+        agentWindow.classList.add('hidden-window');
+        showSprite();  // 窗口关闭时重新显示悬浮图标
+        updateTaskBadge(); // 确保红点显示正确
+    }
+    
+    function addMessage(role, content, isHtml = false) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `message ${role}`;
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        if (isHtml) bubble.innerHTML = content;
+        else bubble.innerText = content;
+        msgDiv.appendChild(bubble);
+        chatPanelEl.appendChild(msgDiv);
+        chatPanelEl.scrollTop = chatPanelEl.scrollHeight;
+    }
+    
+    async function callAIFunc(type, param = null) {
+        await new Promise(r => setTimeout(r, 400));
+        if (type === 'plan') return { type: 'planHtml', html: generatePlanHtml() };
+        if (type === 'encourage') return { type: 'text', content: '✨ 学委小助手辛苦啦！你已经超有条理了，每天进步一点点，小笔始终为你打气 💪🌸' };
+        if (type === 'qa') return { type: 'text', content: `📚 关于「${param || '学习'}」：小笔建议先拆解知识点，结合例题练习。需要详细讲解欢迎继续提问～` };
+        return { type: 'text', content: '收到，小笔随时为你服务 ✨' };
+    }
+    
+    function generatePlanHtml() {
+        const pendingTasks = tasks.filter(t => !t.completed);
+        const hasWork = pendingTasks.some(t => t.type === 'work');
+        const hasCourse = pendingTasks.some(t => t.type === 'course');
+        let daily = `✅ 今日：${hasCourse ? '完成高数习题+英语听力30min；' : '复习今日课程；'}${hasWork ? '收齐作业并更新统计表。' : '整理笔记。'}`;
+        let weekly = `📆 本周：${pendingTasks.map(t => t.title).slice(0,2).join('、')} 优先推进；周日做知识复盘。`;
+        let monthly = `🗓️ 月度：期中备考一轮复习 + 学委工作总结报告。小建议：保持每日专注2小时核心课业。`;
+        return `<div class="card"><strong>📅 智能规划 (根据你的实时任务)</strong><div class="plan-block">✨ 每日计划<br>${daily}</div><div class="plan-block">⭐ 每周计划<br>${weekly}</div><div class="plan-block">🌟 每月计划<br>${monthly}</div><span class="btn-sync qq-sync">🗓️ 同步到QQ日历</span></div>`;
+    }
+    
+    async function handleSummaryWithSelection() {
+        const modal = document.createElement('div'); modal.className = 'modal-overlay';
+        let fileOptionsHtml = '<div style="margin-bottom:12px;"><strong>📚 选择要提炼的课件</strong></div>';
+        coursewareList.forEach((file, idx) => {
+            fileOptionsHtml += `<div class="courseware-option" data-idx="${idx}" style="padding:10px; background:#F5F7FA; border-radius:16px; margin-bottom:8px; cursor:pointer; border:1px solid #E9ECEF;">
+                <div><strong>${escapeHtml(file.name)}</strong></div>
+                <div style="font-size:12px; color:#6C6C70;">${file.date}</div>
+                <div style="font-size:12px;">${file.contentPreview.substring(0, 40)}...</div>
+            </div>`;
+        });
+        fileOptionsHtml += `<button id="closeSelectModal" class="close-modal-btn">取消</button>`;
+        modal.innerHTML = `<div class="modal-card">${fileOptionsHtml}</div>`;
+        document.body.appendChild(modal);
+        
+        const closeModalBtn = modal.querySelector('#closeSelectModal');
+        if(closeModalBtn) closeModalBtn.onclick = () => modal.remove();
+        
+        document.querySelectorAll('.courseware-option').forEach(opt => {
+            opt.onclick = async () => {
+                const idx = parseInt(opt.dataset.idx);
+                const selectedFile = coursewareList[idx];
+                modal.remove();
+                addMessage('user', `📄 提炼课件：${selectedFile.name}`, false);
+                const loader = createLoader();
+                const detailEscaped = selectedFile.detailedSummary.replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const resHtml = `<div class="card"><strong>📖 提炼 · ${escapeHtml(selectedFile.name)}</strong><div style="margin-top: 8px;">✨ 核心摘要：${escapeHtml(selectedFile.contentPreview)}</div><button class="expand-btn" data-detail="${detailEscaped}">📌 展开详细总结</button><div class="detail-content"></div><div><span class="btn-sync qq-sync">💾 同步到QQ收藏</span></div></div>`;
+                loader.remove();
+                addMessage('assistant', resHtml, true);
+                attachExpandEvents();
+                attachSyncEvents();
+            };
+        });
+    }
+    
+    function escapeHtml(str) { return String(str).replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+    
+    function createLoader() {
+        const loader = document.createElement('div'); loader.className = 'message assistant'; loader.innerHTML = '<div class="bubble loading-dots">小笔正在提炼课件重点...</div>';
+        chatPanelEl.appendChild(loader); chatPanelEl.scrollTop = chatPanelEl.scrollHeight;
+        return loader;
+    }
+    
+    function attachExpandEvents() {
+        document.querySelectorAll('.expand-btn').forEach(btn => {
+            btn.removeEventListener('click', btn._handler);
+            const handler = () => {
+                const detailDiv = btn.nextElementSibling;
+                if (detailDiv && detailDiv.classList.contains('detail-content')) {
+                    if (detailDiv.innerHTML === '') {
+                        let detailText = btn.getAttribute('data-detail') || '暂无详细内容。';
+                        detailDiv.innerHTML = `<div style="background: #F5F7FA; padding: 12px; border-radius: 16px;">📌 详细总结：<br>${detailText}</div>`;
+                    }
+                    detailDiv.classList.toggle('detail-open');
+                    btn.innerText = detailDiv.classList.contains('detail-open') ? '🔽 收起详细总结' : '📌 展开详细总结';
+                }
+            };
+            btn.addEventListener('click', handler);
+            btn._handler = handler;
+        });
+    }
+    
+    async function handleQuickFunction(func) {
+        if (func === 'summary') { await handleSummaryWithSelection(); return; }
+        if (func === 'plan') {
+            addMessage('user', '📅 帮我规划 (根据当前背景任务)', false);
+            const loader = createLoader();
+            const res = await callAIFunc('plan');
+            loader.remove();
+            addMessage('assistant', res.html, true);
+            attachSyncEvents();
+            return;
+        }
+        if (func === 'encourage') {
+            addMessage('user', '❤️ 鼓励一下', false);
+            const loader = createLoader();
+            const res = await callAIFunc('encourage');
+            loader.remove();
+            addMessage('assistant', res.content, false);
+            return;
+        }
+    }
+    
+    function attachSyncEvents() {
+        document.querySelectorAll('.qq-sync').forEach(el => el.onclick = () => alert('✅ 笔记/规划已同步至QQ收藏 + QQ文档（演示）'));
+    }
+    
+    function renderTasks() {
+        taskPanelEl.innerHTML = '';
+        tasks.forEach(task => {
+            const taskDiv = document.createElement('div');
+            taskDiv.className = `task-item ${task.completed ? 'task-completed' : ''}`;
+            const typeIcon = task.type === 'work' ? '📋' : (task.type === 'custom' ? '📌' : '📚');
+            taskDiv.innerHTML = `<div style="display:flex; justify-content:space-between;"><strong>${typeIcon} ${escapeHtml(task.title)}</strong><span>${escapeHtml(task.deadline)}</span></div><div style="margin-top:6px;"><button class="toggleTask" data-id="${task.id}" style="background:#12B7F5; border:none; border-radius:20px; padding:4px 12px; color:white;">${task.completed ? '撤销' : '完成'}</button></div>`;
+            taskPanelEl.appendChild(taskDiv);
+        });
+        const addBlock = document.createElement('div');
+        addBlock.style.marginTop = '12px';
+        addBlock.innerHTML = `<div style="display:flex; gap:8px;"><input type="text" id="newTaskTitle" placeholder="新任务名称" style="flex:1; padding:8px; border-radius: 30px; border:1px solid #ccc;"><input type="text" id="newTaskDeadline" placeholder="截止时间" style="flex:1; padding:8px; border-radius: 30px; border:1px solid #ccc;"><button id="confirmAddTask" style="background:#12B7F5; border:none; border-radius:30px; padding:0 16px; color:white;">➕ 添加</button></div>`;
+        taskPanelEl.appendChild(addBlock);
+        const confirmBtn = document.getElementById('confirmAddTask');
+        if(confirmBtn) {
+            confirmBtn.onclick = () => {
+                const title = document.getElementById('newTaskTitle')?.value.trim();
+                const deadline = document.getElementById('newTaskDeadline')?.value.trim() || '未设定';
+                if (title) {
+                    tasks.push({ id: nextTaskId++, title, deadline, completed: false, type: 'custom' });
+                    renderTasks();
+                    updateTaskBadge();
+                    addMessage('assistant', `✅ 新任务「${title}」已添加，加油完成～`, false);
+                    const titleInput = document.getElementById('newTaskTitle');
+                    const deadlineInput = document.getElementById('newTaskDeadline');
+                    if(titleInput) titleInput.value = '';
+                    if(deadlineInput) deadlineInput.value = '';
+                } else alert('请输入任务名称');
+            };
+        }
+        document.querySelectorAll('.toggleTask').forEach(btn => {
+            btn.onclick = (e) => {
+                const id = parseInt(btn.dataset.id);
+                const t = tasks.find(t => t.id === id);
+                if (t) t.completed = !t.completed;
+                renderTasks();
+                updateTaskBadge();
+                addMessage('assistant', t.completed ? `🎉 任务「${t.title}」已完成！很棒~` : `🔄 重新激活「${t.title}」`, false);
+            };
+        });
+    }
+    
+    function switchTab(tab) {
+        currentTab = tab;
+        const chatDiv = document.getElementById('chatPanel');
+        const taskDiv = document.getElementById('taskPanel');
+        if (tab === 'chat') { chatDiv.style.display = 'flex'; taskDiv.style.display = 'none'; }
+        else { chatDiv.style.display = 'none'; taskDiv.style.display = 'flex'; renderTasks(); }
+        tabItems.forEach(item => { if(item.dataset.tab === tab) item.classList.add('tab-active'); else item.classList.remove('tab-active'); });
+    }
+    
+    function showSmartCollection() {
+        const modal = document.createElement('div'); modal.className = 'modal-overlay';
+        let html = `<div class="modal-card"><h3>⭐ 智能收藏夹</h3><div style="margin-bottom:12px;"><button id="addCategoryBtn" class="add-btn-sm" style="background:#12B7F5;">+ 新建科目夹</button></div>`;
+        for (let [cat, items] of Object.entries(smartCollections)) {
+            html += `<div class="collection-category" data-cat="${cat}"><div class="collection-header"><strong>${cat}</strong><span class="add-to-cat" data-cat="${cat}" style="font-size:20px;">➕</span></div><div class="collection-items">`;
+            items.forEach((item, idx) => {
+                html += `<div class="collect-item"><span>${item.type === '课件' ? '📘' : (item.type === '录音' ? '🎤' : '🖼️')} ${escapeHtml(item.name)}</span><button class="delCollectItem" data-cat="${cat}" data-idx="${idx}" style="background:none; border:none; color:red;">🗑️</button></div>`;
+            });
+            html += `<div class="add-item-row" data-cat="${cat}" style="margin-top:6px;"><input placeholder="名称" class="newItemName" style="width:60%; padding:4px; border-radius:12px;"><select class="newItemType"><option>课件</option><option>录音</option><option>图片</option></select><button class="addItemBtn" data-cat="${cat}">添加</button></div>`;
+            html += `</div></div>`;
+        }
+        html += `<button class="close-modal-btn" id="closeCollectModal">关闭</button></div>`;
+        modal.innerHTML = html;
+        document.body.appendChild(modal);
+        
+        const closeModal = () => modal.remove();
+        modal.querySelector('#closeCollectModal')?.addEventListener('click', closeModal);
+        modal.querySelector('#addCategoryBtn')?.addEventListener('click', () => {
+            let newName = prompt('输入新科目名称(例如 “物理”)');
+            if(newName && !smartCollections[`📘 ${newName}`]) smartCollections[`📘 ${newName}`] = [];
+            closeModal();
+            showSmartCollection();
+        });
+        modal.querySelectorAll('.add-to-cat').forEach(btn => {
+            btn.onclick = (e) => { let cat = btn.dataset.cat; let name = prompt('收藏内容名称'); if(name) smartCollections[cat].push({ type: '课件', name }); closeModal(); showSmartCollection(); };
+        });
+        modal.querySelectorAll('.addItemBtn').forEach(btn => {
+            btn.onclick = (e) => { let cat = btn.dataset.cat; let row = btn.closest('.add-item-row'); let name = row?.querySelector('.newItemName')?.value; let type = row?.querySelector('.newItemType')?.value; if(name) { smartCollections[cat].push({ type, name }); closeModal(); showSmartCollection(); } };
+        });
+        modal.querySelectorAll('.delCollectItem').forEach(btn => {
+            btn.onclick = (e) => { let cat = btn.dataset.cat; let idx = btn.dataset.idx; smartCollections[cat].splice(idx,1); closeModal(); showSmartCollection(); };
+        });
+    }
+    
+    function showPhotoModal() { openSimpleModal('📸 拍照学习', `<div id="photoBoardBtn" style="padding:12px; background:#F0F4FA; border-radius:20px; margin-bottom:12px; cursor:pointer;">📖 拍板书 → 生成笔记</div><div id="photoQuestionBtn" style="padding:12px; background:#F0F4FA; border-radius:20px; cursor:pointer;">❓ 拍题 → AI解答</div>`, (modal) => {
+        modal.querySelector('#photoBoardBtn')?.addEventListener('click', () => { addMessage('assistant', '📸 板书识别: 极限定义与导数几何意义，笔记已生成。', true); modal.remove(); attachSyncEvents(); });
+        modal.querySelector('#photoQuestionBtn')?.addEventListener('click', () => { addMessage('assistant', '🧠 拍题解答: 函数极值点求法，f\'(x)=0判定。', false); modal.remove(); });
+    });}
+    
+    function showRecorderModal() { openSimpleModal('🎙️ 课堂录音笔', `<button id="startRecordBtn" class="record-btn">开始录音(模拟)</button><div id="recordStatus"></div>`, (modal) => {
+        let isRecording = false; const startBtn = modal.querySelector('#startRecordBtn'); const statusDiv = modal.querySelector('#recordStatus');
+        startBtn.onclick = () => { if (!isRecording) { isRecording = true; startBtn.innerText = '录音中... 点击停止'; if(statusDiv) statusDiv.innerHTML = '🔴 录音中...'; } else { isRecording = false; if(statusDiv) statusDiv.innerHTML = '⏳ 转文字...'; setTimeout(() => { addMessage('assistant', '🎤 录音转文字: 中值定理及证明思路笔记已生成。', true); modal.remove(); attachSyncEvents(); }, 800); } };
+    });}
+    
+    function showCoursewareModal() {
+        const modal = document.createElement('div'); modal.className = 'modal-overlay';
+        let fileListHtml = '<div class="file-list">';
+        coursewareList.forEach((file, idx) => { 
+            fileListHtml += `<div style="background:#F5F7FA; margin-bottom:8px; padding:8px; border-radius:16px;"><strong>📄 ${escapeHtml(file.name)}</strong><div>${file.date}</div><div><button class="editFileBtn" data-idx="${idx}">✏️ 编辑</button><button class="deleteFileBtn" data-idx="${idx}">🗑️ 删除</button></div></div>`;
+        });
+        fileListHtml += '</div><button id="addCoursewareBtn" style="width:100%; padding:8px; background:#12B7F5; border:none; border-radius:40px;">+ 上传课件(模拟)</button>';
+        modal.innerHTML = `<div class="modal-card"><h3>📚 课件库</h3>${fileListHtml}<button class="close-modal-btn" id="closeCoursewareLib">关闭</button></div>`;
+        document.body.appendChild(modal);
+        const refreshModal = () => { modal.remove(); showCoursewareModal(); };
+        modal.querySelectorAll('.editFileBtn').forEach(btn => { btn.onclick = (e) => { let idx=btn.dataset.idx; let newName=prompt('新名称',coursewareList[idx].name); if(newName) coursewareList[idx].name=newName; refreshModal(); }; });
+        modal.querySelectorAll('.deleteFileBtn').forEach(btn => { btn.onclick = (e) => { let idx=btn.dataset.idx; coursewareList.splice(idx,1); refreshModal(); }; });
+        modal.querySelector('#addCoursewareBtn')?.addEventListener('click', () => { let newFile={ name:`课件_${Date.now()}.pdf`, date:'刚刚', contentPreview:'新课件待提炼', detailedSummary:'可编辑详细内容' }; coursewareList.push(newFile); refreshModal(); addMessage('assistant','📎 已添加课件，可使用提炼课件功能',false); });
+        modal.querySelector('#closeCoursewareLib')?.addEventListener('click', () => modal.remove());
+    }
+    
+    function openSimpleModal(title, innerHtml, setupCallback) {
+        const modal = document.createElement('div'); modal.className = 'modal-overlay';
+        modal.innerHTML = `<div class="modal-card"><h3>${title}</h3>${innerHtml}<button class="close-modal-btn closeModalBtn">关闭</button></div>`;
+        document.body.appendChild(modal);
+        if(setupCallback) setupCallback(modal);
+        modal.querySelector('.closeModalBtn')?.addEventListener('click', () => modal.remove());
+    }
+    
+    function setHalfMode() { agentWindow.classList.remove('full-mode'); agentWindow.classList.add('half-mode'); isFullMode = false; }
+    function setFullMode() { agentWindow.classList.remove('half-mode'); agentWindow.classList.add('full-mode'); isFullMode = true; }
+    
+    fullscreenBtn.onclick = () => { if(!isFullMode) setFullMode(); else setHalfMode(); };
+    closeWinBtn.onclick = closeAgentWindow;
+    sprite.onclick = openAgentWindow;
+    tabItems.forEach(item => { item.onclick = () => switchTab(item.dataset.tab); });
+    photoBtn.onclick = showPhotoModal;
+    recordBtn.onclick = showRecorderModal;
+    coursewareBtn.onclick = showCoursewareModal;
+    taskSideBtn.onclick = () => { switchTab('task'); if(!isFullMode) setHalfMode(); };
+    smartCollectBtn.onclick = showSmartCollection;
+    document.querySelectorAll('.quick-chip').forEach(chip => { chip.onclick = () => handleQuickFunction(chip.dataset.func); });
+    sendChatBtn.onclick = async () => { let text = chatInput.value.trim(); if(!text) return; addMessage('user', text, false); chatInput.value = ''; let res = await callAIFunc('qa', text); addMessage('assistant', res.content, false); };
+    chatInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') sendChatBtn.click(); });
+    
+    function initDemo() {
+        addMessage('assistant', '🐧 小笔已上线！点击悬浮图标打开窗口后图标会自动隐藏，关闭窗口重新出现。课件库和智能收藏夹操作流畅不卡顿 ✨', false);
+        addMessage('assistant', '📌 智能规划根据实时任务生成日/周/月计划，任务可手动添加，试试看~', false);
+        renderTasks(); updateTaskBadge();
+    }
+    initDemo();
+    attachSyncEvents();
+</script>
+</body>
+</html>
